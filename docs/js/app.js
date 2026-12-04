@@ -144,7 +144,7 @@ async function init() {
   }
   $("tableBtn").onclick = () => $("tableDialog").showModal();
   $("closeDlg").onclick = () => $("tableDialog").close();
-  $("againBtn").onclick = startGame;
+  $("againBtn").onclick = () => show("start");
   $("nameInput").addEventListener("input", renderCertificate);
   $("downloadBtn").onclick = downloadCertificate;
   setupTranslation();
@@ -264,7 +264,7 @@ async function renderCertificate() {
   const handle = document.querySelector(".x-link span");
   drawCertificate($("certCanvas"), {
     width: cfg.certificate.width, height: cfg.certificate.height,
-    kicker: "World Bank verileriyle",
+    kicker: "Dünya Bankası verileriyle",
     title: `${inflect(focusName, "acc")} Tanıma Sertifikası`,
     lead: "Bu belge",
     name: name || "Ad Soyad", nameIsPlaceholder: !name,
