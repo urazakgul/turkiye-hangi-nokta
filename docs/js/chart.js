@@ -1,0 +1,181 @@
+// SVG scatter plot. Interaction: nearest-point snapping, keyboard navigation, tooltip.
+import { niceTicks, logTicks } from "./scoring.js";
+
+const NS = "http://www.w3.org/2000/svg";
+const el = (name, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+// Number formats: the locale comes from game.config.json (set with setLocale; browser default until then).
+let nf = {};
+export function setLocale(locale) {
+  nf = {
+    compact: new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 }),
+    plain: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+    small: new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }),
+    long: new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: "long", maximumFractionDigits: 2 }),
+    sig3: new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 }),
+  };
+}
+setLocale(undefined);
+export const fmt = v => (Math.abs(v) >= 10000 ? nf.compact.format(v) : v !== 0 && Math.abs(v) < 1 ? nf.small.format(v) : nf.plain.format(v));
+export const fmtLong = v => (Math.abs(v) >= 10000 ? nf.long.format(v) : fmt(v));
+// Log axis label: 3 significant digits (removes floating-point residue: 9.999999 -> 10).
+const fmtLogTick = v => (Math.abs(v) >= 10000 ? nf.compact.format(+v.toPrecision(3)) : nf.sig3.format(+v.toPrecision(12)));
+
+export function createChart(host, { onSelect, tooltipText, tickSpacing }) {
+  const svg = el("svg", { class: "chart", role: "img", "aria-label": "Serpilme diyagramı" });
+  host.appendChild(svg);
+  const tip = document.createElement("div");
+  tip.className = "tip"; tip.hidden = true;
+  host.appendChild(tip);
+  host.tabIndex = 0;
+
+  let data = null;
+  let scales = { x: "linear", y: "linear" };
+  let selectedId = null, hoverId = null, reveal = null;
+  let geom = null;
+  let xOrder = [], yOrder = [];
+
+  const css = n => getComputedStyle(host).getPropertyValue(n).trim();
+
+  function layout() {
+    const w = host.clientWidth || 600;
+    const h = host.clientHeight || 360;
+    const m = { t: 12, r: 16, b: 34, l: 52 };
+    return { w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b };
+  }
+
+  function domain(values, scale) {
+    const v = scale === "log" ? values.map(Math.log10) : values;
+    const lo = Math.min(...v), hi = Math.max(...v);
+    const pad = (hi - lo || 1) * 0.06;
+    return [lo - pad, hi + pad];
+  }
+
+  function draw() {
+    svg.replaceChildren();
+    if (!data) return;
+    const L = layout();
+    svg.setAttribute("viewBox", `0 0 ${L.w} ${L.h}`);
+    const { points } = data;
+    const [x0, x1] = domain(points.map(p => p.x), scales.x);
+    const [y0, y1] = domain(points.map(p => p.y), scales.y);
+    const tx = v => (scales.x === "log" ? Math.log10(v) : v), ty = v => (scales.y === "log" ? Math.log10(v) : v);
+    const sx = v => L.m.l + ((tx(v) - x0) / (x1 - x0)) * L.iw;
+    const sy = v => L.m.t + L.ih - ((ty(v) - y0) / (y1 - y0)) * L.ih;
+
+    const nx = Math.max(3, Math.floor(L.iw / tickSpacing.x)), ny = Math.max(3, Math.floor(L.ih / tickSpacing.y));
+    const xt = scales.x === "log" ? logTicks(Math.pow(10, x0), Math.pow(10, x1), nx) : niceTicks(x0, x1, nx);
+    const yt = scales.y === "log" ? logTicks(Math.pow(10, y0), Math.pow(10, y1), ny) : niceTicks(y0, y1, ny);
+
+    const grid = el("g", { class: "grid" }, svg);
+    for (const t of yt) {
+      const y = sy(t);
+      el("line", { x1: L.m.l, x2: L.m.l + L.iw, y1: y, y2: y }, grid);
+      el("text", { x: L.m.l - 8, y: y + 4, "text-anchor": "end", class: "tick" }, grid).textContent = scales.y === "log" ? fmtLogTick(t) : fmt(t);
+    }
+    for (const t of xt) {
+      const x = sx(t);
+      el("line", { x1: x, x2: x, y1: L.m.t, y2: L.m.t + L.ih }, grid);
+      el("text", { x, y: L.m.t + L.ih + 20, "text-anchor": "middle", class: "tick" }, grid).textContent = scales.x === "log" ? fmtLogTick(t) : fmt(t);
+    }
+    el("line", { x1: L.m.l, x2: L.m.l + L.iw, y1: L.m.t + L.ih, y2: L.m.t + L.ih, class: "axis" }, svg);
+    el("line", { x1: L.m.l, x2: L.m.l, y1: L.m.t, y2: L.m.t + L.ih, class: "axis" }, svg);
+
+    geom = points.map(p => ({ id: p.id, px: sx(p.x), py: sy(p.y), p }));
+    xOrder = [...geom].sort((a, b) => a.px - b.px).map(g => g.id);
+    yOrder = [...geom].sort((a, b) => b.py - a.py).map(g => g.id);
+
+    const dots = el("g", { class: "dots" }, svg);
+    const focusId = reveal && reveal.focusId;
+    // draw the focus point last so it stays on top
+    const ordered = [...geom].sort((a, b) => (a.id === focusId) - (b.id === focusId));
+    for (const g of ordered) {
+      const isFocus = g.id === focusId;
+      const c = el("circle", { cx: g.px, cy: g.py, r: isFocus ? 8 : 5, class: "dot" + (isFocus ? " focus" : "") + (reveal && !isFocus ? " dim" : "") }, dots);
+      c.dataset.id = g.id;
+    }
+
+    if (reveal) {
+      const f = geom.find(g => g.id === reveal.focusId), g = geom.find(g => g.id === reveal.guessId);
+      if (f && g && f.id !== g.id) {
+        const ln = el("line", { x1: g.px, y1: g.py, x2: f.px, y2: f.py, class: "link" }, svg);
+        svg.insertBefore(ln, dots);
+        el("circle", { cx: g.px, cy: g.py, r: 9, class: "ring guess" }, svg);
+      }
+      const lab = el("text", { x: f.px, y: f.py - 14, "text-anchor": f.px > L.w - 70 ? "end" : "middle", class: "focus-label" }, svg);
+      lab.textContent = reveal.focusLabel;
+    } else if (selectedId) {
+      const g = geom.find(g => g.id === selectedId);
+      if (g) el("circle", { cx: g.px, cy: g.py, r: 9, class: "ring sel" }, svg);
+    }
+    if (hoverId && hoverId !== selectedId) {
+      const g = geom.find(g => g.id === hoverId);
+      if (g) el("circle", { cx: g.px, cy: g.py, r: 8, class: "ring hover" }, svg);
+    }
+  }
+
+  function nearest(ev) {
+    const r = svg.getBoundingClientRect();
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    let best = null, bd = Infinity;
+    for (const g of geom || []) {
+      const d = (g.px - x) ** 2 + (g.py - y) ** 2;
+      if (d < bd) { bd = d; best = g; }
+    }
+    return best;
+  }
+
+  function showTip(g) {
+    if (!g) { tip.hidden = true; return; }
+    tip.hidden = false;
+    tip.textContent = "";
+    for (const line of tooltipText(g.p)) {
+      const d = document.createElement("div");
+      d.className = line.strong ? "v" : "l";
+      d.textContent = line.text;
+      tip.appendChild(d);
+    }
+    const hr = host.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+    const left = g.px + (sr.left - hr.left), top = g.py + (sr.top - hr.top);
+    tip.style.left = Math.min(Math.max(left + 14, 0), hr.width - tip.offsetWidth - 4) + "px";
+    tip.style.top = Math.max(top - tip.offsetHeight - 12, 0) + "px";
+  }
+
+  svg.addEventListener("pointermove", ev => {
+    const g = nearest(ev);
+    hoverId = g ? g.id : null; draw(); showTip(g);
+  });
+  svg.addEventListener("pointerleave", () => { hoverId = null; tip.hidden = true; draw(); });
+  svg.addEventListener("click", ev => {
+    if (reveal) return;
+    const g = nearest(ev);
+    if (g) { selectedId = g.id; draw(); showTip(g); onSelect(g.id); }
+  });
+
+  // Keyboard: ←/→ walk in x order, ↑/↓ walk in y order.
+  host.addEventListener("keydown", ev => {
+    if (reveal || !geom) return;
+    const step = { ArrowRight: [xOrder, 1], ArrowLeft: [xOrder, -1], ArrowUp: [yOrder, 1], ArrowDown: [yOrder, -1] }[ev.key];
+    if (!step) return;
+    ev.preventDefault();
+    const [ord, dir] = step;
+    let i = ord.indexOf(selectedId);
+    i = i < 0 ? (dir > 0 ? 0 : ord.length - 1) : (i + dir + ord.length) % ord.length;
+    selectedId = ord[i]; draw();
+    const g = geom.find(g => g.id === selectedId); showTip(g); onSelect(selectedId);
+  });
+
+  new ResizeObserver(() => draw()).observe(host);
+
+  return {
+    setData(d) { data = d; scales = { x: d.xScale || "linear", y: d.yScale || "linear" }; selectedId = hoverId = null; reveal = null; tip.hidden = true; draw(); },
+    setScales(x, y) { scales = { x, y }; draw(); },
+    reveal(r) { reveal = r; selectedId = null; draw(); },
+    get selected() { return selectedId; },
+  };
+}

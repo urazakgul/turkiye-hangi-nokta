@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>{focus} hangi nokta?</title>
+  <meta name="description" content="Ülkelerin gerçek istatistiklerinden oluşan serpilme diyagramında {focus:acc} bul.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1 class="sr-only">{focus} hangi nokta?</h1>
+
+  <main>
+    <section id="loading" class="card center"><p>Veri yükleniyor…</p></section>
+
+    <section id="start" class="card center" hidden>
+      <div class="stack">
+        <h2>Noktalardan hangisi {focus}?</h2>
+        <p>Her turda iki istatistikle çizilmiş bir serpilme diyagramı (<svg class="scatter-ico" viewBox="0 0 24 24" role="img" aria-label="serpilme diyagramı simgesi"><path d="M3 3v18h18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><circle cx="8" cy="15" r="1.9" class="d1"/><circle cx="11.5" cy="10.5" r="1.9" class="d1"/><circle cx="16.5" cy="13.5" r="1.9" class="d1"/><circle cx="19" cy="6.5" r="2.3" class="d2"/><circle cx="14" cy="17.5" r="1.9" class="d1"/></svg>) göreceksin. Her nokta bir ülke, hangisi olduğu gizli. {focus:gen} değerlerini tahmin ederek doğru noktayı bul.</p>
+        <ul class="rules">
+          <li>Noktanın üstüne gelince iki değeri görürsün, adı görmezsin.</li>
+          <li>Eksenlere rastgele istatistikler gelir. İkisinin birbiriyle uyumlu ya da anlamlı olması gerekmez.</li>
+          <li>Puan, seçtiğin noktanın {focus:dat} uzaklığından hesaplanır.</li>
+          <li id="ruleRounds"></li>
+          <li><mark class="hl">Sonunda adına bir sertifika alırsın.</mark></li>
+        </ul>
+        <div class="start-actions">
+          <label class="tr-toggle" id="trToggle" hidden><input type="checkbox" id="trCheck"><span><span id="trText">İstatistik adlarını Türkçe'ye çevir</span> <span class="tr-hint">(isteğe bağlı, istersen işaretle)</span></span></label>
+          <button id="startBtn" class="btn primary">Başla</button>
+        </div>
+        <p class="meta data-note"><span id="dataInfo"></span> Veri: <a href="https://data.worldbank.org/" rel="noopener">World Bank, World Development Indicators</a> (CC&nbsp;BY&nbsp;4.0).</p>
+        <a class="x-link" href="https://x.com/urazdev" target="_blank" rel="noopener noreferrer" aria-label="X hesabı: @urazdev">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <span>@urazdev</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="round" class="card round" hidden>
+      <div class="round-head">
+        <p class="q">{focus} hangi nokta?</p>
+        <div id="hud" class="hud">
+          <span id="hudRound"></span>
+          <span id="hudTotal"></span>
+        </div>
+      </div>
+      <div id="chartHost" class="chart-host" aria-describedby="axisCaps"></div>
+      <div id="axisCaps" class="caps">
+        <p><span class="axis-tag">X →</span><span id="capX" class="cap"></span></p>
+        <p><span class="axis-tag">Y ↑</span><span id="capY" class="cap"></span></p>
+      </div>
+
+      <div class="scale-row" role="group" aria-label="Eksen ölçeği">
+        <span class="scale-title">Ölçek</span>
+        <div class="scale-axis">
+          <span class="seg-label">X →</span>
+          <div class="seg" role="radiogroup" aria-label="X ekseni ölçeği">
+            <label><input type="radio" name="scaleX" value="linear" checked><span>Doğrusal</span></label><label><input type="radio" name="scaleX" value="log"><span>Logaritmik</span></label>
+          </div>
+          <span class="scale-note" id="noteX" hidden>Log yok: sıfır/negatif değer var</span>
+        </div>
+        <div class="scale-axis">
+          <span class="seg-label">Y ↑</span>
+          <div class="seg" role="radiogroup" aria-label="Y ekseni ölçeği">
+            <label><input type="radio" name="scaleY" value="linear" checked><span>Doğrusal</span></label><label><input type="radio" name="scaleY" value="log"><span>Logaritmik</span></label>
+          </div>
+          <span class="scale-note" id="noteY" hidden>Log yok: sıfır/negatif değer var</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div id="pick" class="pick">
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <button id="confirmBtn" class="btn primary" disabled>Bu nokta {focus}</button>
+        </div>
+        <div id="result" class="result" hidden>
+          <div class="score"><span id="scoreNum"></span><span class="of">/ 100</span></div>
+          <p id="scoreText" class="score-text"></p>
+          <div class="actions">
+            <button id="tableBtn" class="btn">Tüm noktalar</button>
+            <button id="nextBtn" class="btn primary"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="end" class="card end" hidden>
+      <div class="end-top">
+        <input id="nameInput" class="name-input" type="text" autocomplete="name" placeholder="Ad Soyad" aria-label="Sertifikadaki ad soyad">
+      </div>
+      <div class="cert-wrap"><canvas id="certCanvas" class="cert" aria-label="Sertifika önizlemesi"></canvas></div>
+      <div class="actions">
+        <button id="downloadBtn" class="btn primary" disabled>Sertifikayı indir (PNG)</button>
+        <button id="againBtn" class="btn">Yeni oyun</button>
+      </div>
+    </section>
+
+    <section id="error" class="card center" hidden><p id="errorText"></p></section>
+  </main>
+
+  <dialog id="tableDialog" class="dlg">
+    <div class="dlg-head">
+      <h3>Tüm noktalar <span class="meta">({focus:dat} uzaklığa göre)</span></h3>
+      <button id="closeDlg" class="btn" type="button">Kapat</button>
+    </div>
+    <div class="table-wrap"><table id="resultTable"></table></div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
