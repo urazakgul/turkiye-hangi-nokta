@@ -29,7 +29,8 @@ export function drawCertificate(canvas, c) {
   g.scale(c.width / DESIGN_W, c.height / DESIGN_H);
   const W = DESIGN_W, H = DESIGN_H, cx = W / 2;
   const font = (px, w = 400, fam = SANS, style = "") => `${style} ${w} ${px}px ${fam}`.trim();
-  const spaced = (px, fn) => { if ("letterSpacing" in g) g.letterSpacing = px + "px"; fn(); if ("letterSpacing" in g) g.letterSpacing = "0px"; };
+  // letter spacing also trails the last glyph, so the text is shifted right by half of it to stay centered
+  const spaced = (px, fn) => { if ("letterSpacing" in g) g.letterSpacing = px + "px"; fn(px / 2); if ("letterSpacing" in g) g.letterSpacing = "0px"; };
   const line = (x1, y1, x2, y2, col, w = 2) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
 
   g.fillStyle = C.paper; g.fillRect(0, 0, W, H);
@@ -60,7 +61,7 @@ export function drawCertificate(canvas, c) {
 
   g.textAlign = "center";
   g.fillStyle = C.sub; g.font = font(24, 600);
-  spaced(7, () => g.fillText(c.kicker.toLocaleUpperCase(c.locale), cx, 296));
+  spaced(7, dx => g.fillText(c.kicker.toLocaleUpperCase(c.locale), cx + dx, 296));
   g.fillStyle = C.navy; g.font = font(84, 700, SERIF);
   g.fillText(c.title, cx, 392);
   line(cx - 330, 432, cx - 22, 432, C.blue, 2); line(cx + 22, 432, cx + 330, 432, C.blue, 2);
@@ -90,7 +91,7 @@ export function drawCertificate(canvas, c) {
   // Tier block
   g.textAlign = "center";
   g.fillStyle = C.orange; g.font = font(24, 700);
-  spaced(6, () => g.fillText("UNVAN", cx, top + hgt + 40));
+  spaced(6, dx => g.fillText("UNVAN", cx + dx, top + hgt + 40));
   g.fillStyle = C.navy; g.font = font(58, 700, SERIF);
   g.fillText(c.tierName, cx, top + hgt + 98);
   g.fillStyle = C.sub; g.font = font(26, 400, SERIF, "italic");
