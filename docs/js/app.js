@@ -186,7 +186,7 @@ async function init() {
   const nb = t => `${t.name} (${t.text})`.replace(/ /g, " ").replace(/(\d)-(\d)/, "$1‑$2");
   $("ruleTiersText").textContent = `Unvanlar (ortalama puana göre): ${tierRanges().map(nb).join(", ")}.`;
   seen = loadSeen();
-  chart = createChart($("chartHost"), { onSelect, tooltipText, tickSpacing: cfg.tickSpacing });
+  chart = createChart($("chartHost"), { onSelect, tooltipText, tickSpacing: cfg.tickSpacing, resetLabel: "Uzaklaştır" });
   const n = Object.keys(data.indicators).length;
   $("dataInfo").textContent = `Toplamda ${n} istatistik ve ${Object.keys(data.countries).length} ülke olup her istatistikte ${inflect(focusName, "gen")} en güncel yılı esas alınmaktadır.`;
   $("startBtn").onclick = startGame;
