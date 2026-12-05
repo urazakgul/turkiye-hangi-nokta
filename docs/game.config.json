@@ -1,5 +1,5 @@
 {
-  "rounds": 3,
+  "rounds": 20,
   "dataUrl": "data/latest.json",
   "storageKey": "guessTurkiye.seenPairs",
   "locale": "tr-TR",
