@@ -37,8 +37,9 @@ a { color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 h2 { margin: 0; font-size: 22px; }
 h3 { margin: 0; font-size: 16px; }
-.hud { display: flex; gap: 16px; color: var(--text-2); font-size: 14px; white-space: nowrap; }
-.hud span:last-child { color: var(--text); font-weight: 600; }
+.hud { display: flex; align-items: center; gap: 16px; color: var(--text-2); font-size: 14px; white-space: nowrap; }
+.hud #hudTotal { color: var(--text); font-weight: 600; }
+.hud .restart { font-size: 13px; padding: 4px 10px; }
 
 main { flex: 1; min-height: 0; width: 100%; max-width: 960px; margin: 0 auto; padding: 12px 16px; display: flex; }
 .card { flex: 1; min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; }
@@ -71,7 +72,7 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 960px; margin: 0 auto; pa
 #start .data-note { font-style: italic; margin-top: calc(clamp(10px, 3.5dvh, 36px) * var(--k)); }
 .meta { color: var(--text-2); font-size: 12px; font-weight: 400; }
 .rules { padding-left: 20px; color: var(--text-2); font-size: 14px; }
-.round-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.round-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .q { margin: 0; font-size: 16px; font-weight: 600; }
 
 .btn { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
@@ -82,7 +83,7 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 960px; margin: 0 auto; pa
 
 /* Chart: takes all the remaining height */
 .chart-host { position: relative; flex: 1; min-height: 120px; overflow: hidden; border-radius: 8px; touch-action: manipulation; }
-.chart { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.chart { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 .chart .grid line { stroke: var(--grid); stroke-width: 1; stroke-opacity: .5; }
 .chart .axis { stroke: var(--axis); stroke-width: 1; }
 .chart .tick { fill: var(--text-2); font-size: 11px; font-family: var(--font); }
@@ -137,6 +138,11 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 960px; margin: 0 auto; pa
 .dlg { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--axis); border-radius: 12px; background: var(--surface); color: var(--text); }
 .dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .dlg[open] { display: flex; flex-direction: column; }
+.dlg-sm { width: min(380px, calc(100vw - 24px)); }
+.confirm { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.confirm h3 { margin: 0; font-size: 17px; }
+.confirm p { margin: 0; color: var(--text-2); }
+.confirm .actions { justify-content: flex-end; margin-top: 8px; }
 .dlg-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--grid); }
 .table-wrap { overflow: auto; min-height: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -157,6 +163,9 @@ tr.focus td:first-child::before { content: ""; display: inline-block; width: 8px
 [hidden] { display: none !important; }
 
 @media (max-width: 560px) {
+  .restart .lbl { display: none; }
+  .hud .restart { font-size: 16px; line-height: 1; padding: 5px 10px; }
+  .hud { gap: 12px; }
   :root { --panel-h: 116px; }
   main { padding: 8px 10px; }
   .card { padding: 10px 12px; }

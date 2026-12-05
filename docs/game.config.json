@@ -1,5 +1,5 @@
 {
-  "rounds": 20,
+  "rounds": 3,
   "dataUrl": "data/latest.json",
   "storageKey": "guessTurkiye.seenPairs",
   "locale": "tr-TR",
@@ -14,11 +14,12 @@
   "tiers": [
     { "from": 0, "name": "Şans Avcısı" },
     { "from": 50, "name": "Çaylak" },
-    { "from": 80, "name": "Kaşif" },
-    { "from": 95, "name": "Analist" },
-    { "from": 99, "name": "Türkiye Uzmanı" }
+    { "from": 80, "name": "Deneyimli" },
+    { "from": 95, "name": "Gurme Adayı" },
+    { "from": 99, "name": "Gurme" }
   ],
   "sourceLanguage": "en",
+  "translationsUrl": "data/names.tr.json",
   "fitMargin": 0.97,
   "nameMaxLength": 40,
   "certificate": {

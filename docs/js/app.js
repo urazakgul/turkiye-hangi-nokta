@@ -42,56 +42,31 @@ function countryName(id) {
   if (!c) return id;
   try { return (regionNames && regionNames.of(c.iso2)) || c.name; } catch { return c.name; }
 }
-// ---- Indicator name translation with the browser's built-in Translator API ----
-// Runs on the user's device (no server, key or fee). The option stays hidden when the browser lacks support.
-let caps = null, translator = null, translateOn = false, capSeq = 0;
-const translated = new Map();
+// ---- Indicator name translation ----
+// Turkish names come from a prepared file (cfg.translationsUrl: English name -> Turkish), the same on every device.
+// A name missing from the file stays in English. The option stays hidden when the file cannot be loaded.
+let caps = null, translateOn = false, dict = {};
 const targetLang = () => new Intl.Locale(cfg.locale).language;
 
-async function translateName(name) {
-  if (!translated.has(name)) translated.set(name, await translator.translate(name));
-  return translated.get(name);
-}
-
-async function showCaps() {
+function showCaps() {
   if (!caps) return;
-  const my = ++capSeq;
-  for (const ax of ["x", "y"]) {                       // show the original name first; the translation replaces it when ready
-    const el = $("cap" + ax.toUpperCase());
-    el.lang = cfg.sourceLanguage; el.textContent = el.title = indLabel(caps[ax]);
-  }
-  if (!translateOn || !translator) return;
   for (const ax of ["x", "y"]) {
-    const ind = data.indicators[caps[ax]];
-    try {
-      const tr = await translateName(ind.name);
-      if (my !== capSeq) return;
-      const el = $("cap" + ax.toUpperCase());
-      el.lang = targetLang(); el.textContent = `${tr} (${ind.year})`; el.title = indLabel(caps[ax]);   // the tooltip keeps the original name
-    } catch { /* on failure the original name stays */ }
+    const ind = data.indicators[caps[ax]], tr = translateOn && dict[ind.name];
+    const el = $("cap" + ax.toUpperCase());
+    el.lang = tr ? targetLang() : cfg.sourceLanguage;
+    el.textContent = tr ? `${tr} (${ind.year})` : indLabel(caps[ax]);
+    el.title = indLabel(caps[ax]);                      // the tooltip keeps the original name
   }
 }
 
 async function setupTranslation() {
-  if (!("Translator" in self)) return;
-  const opts = { sourceLanguage: cfg.sourceLanguage, targetLanguage: targetLang() };
-  try { if ((await Translator.availability(opts)) === "unavailable") return; } catch { return; }
-  const box = $("trCheck"), text = $("trText"), label = text.textContent;
+  try {
+    const r = await fetch(cfg.translationsUrl);
+    if (!r.ok) return;
+    dict = await r.json();
+  } catch { return; }
   $("trToggle").hidden = false;
-  box.addEventListener("change", async () => {
-    translateOn = box.checked;
-    if (translateOn && !translator) {
-      box.disabled = true; $("startBtn").disabled = true;      // Start stays disabled until the model is downloaded
-      try {
-        translator = await Translator.create({
-          ...opts,
-          monitor: m => m.addEventListener("downloadprogress", e => { text.textContent = `Çeviri modeli indiriliyor… %${Math.round(e.loaded * 100)}`; }),
-        });
-      } catch { translateOn = box.checked = false; }
-      text.textContent = label; box.disabled = false; $("startBtn").disabled = false;
-    }
-    showCaps();
-  });
+  $("trCheck").addEventListener("change", e => { translateOn = e.target.checked; showCaps(); });
 }
 
 const indLabel = code => `${data.indicators[code].name} (${data.indicators[code].year})`;
@@ -132,6 +107,9 @@ async function init() {
   fillFocusTokens(focusName);
   $("nameInput").maxLength = cfg.nameMaxLength;
   $("ruleRounds").textContent = `Oyun ${cfg.rounds} tur sürer.`;
+  const sorted = [...cfg.tiers].sort((a, b) => a.from - b.from);
+  const tiers = sorted.map((t, i) => `${t.name} (%${t.from}-${i + 1 < sorted.length ? sorted[i + 1].from : 100})`);
+  $("ruleTiers").textContent = `Unvanlar: ${tiers.join(", ")}.`;
   seen = loadSeen();
   chart = createChart($("chartHost"), { onSelect, tooltipText, tickSpacing: cfg.tickSpacing });
   const n = Object.keys(data.indicators).length;
@@ -145,6 +123,9 @@ async function init() {
   $("tableBtn").onclick = () => $("tableDialog").showModal();
   $("closeDlg").onclick = () => $("tableDialog").close();
   $("againBtn").onclick = () => show("start");
+  const rd = $("restartDialog");
+  $("restartBtn").onclick = () => rd.showModal();
+  rd.addEventListener("close", () => { if (rd.returnValue === "ok") show("start"); rd.returnValue = ""; });
   $("nameInput").addEventListener("input", renderCertificate);
   $("downloadBtn").onclick = downloadCertificate;
   setupTranslation();
@@ -268,7 +249,7 @@ async function renderCertificate() {
     title: `${inflect(focusName, "acc")} Tanıma Sertifikası`,
     lead: "Bu belge",
     name: name || "Ad Soyad", nameIsPlaceholder: !name,
-    body: `adlı kişinin "${focusName} hangi nokta?" oyununu tamamladığını gösterir.`,
+    body: `adlı katılımcının "${focusName} hangi nokta?" oyununu tamamladığını gösterir.`,
     tierName: game.tier.name,
     tierLine: `Rastgele oynayanların %${inflectNumber(Math.floor(game.percentile), "pacc")} geçti`,
     locale: cfg.locale,

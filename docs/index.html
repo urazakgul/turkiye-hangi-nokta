@@ -24,6 +24,7 @@
           <li>Eksenlere rastgele istatistikler gelir. İkisinin birbiriyle uyumlu ya da anlamlı olması gerekmez.</li>
           <li>Puan, seçtiğin noktanın {focus:dat} uzaklığından hesaplanır.</li>
           <li id="ruleRounds"></li>
+          <li id="ruleTiers"></li>
           <li><mark class="hl">Sonunda adına bir sertifika alırsın.</mark></li>
         </ul>
         <div class="start-actions">
@@ -44,6 +45,7 @@
         <div id="hud" class="hud">
           <span id="hudRound"></span>
           <span id="hudTotal"></span>
+          <button id="restartBtn" class="btn restart" type="button" aria-label="Baştan başla" title="Baştan başla"><span aria-hidden="true">↺</span><span class="lbl"> Baştan başla</span></button>
         </div>
       </div>
       <div id="chartHost" class="chart-host" aria-describedby="axisCaps"></div>
@@ -106,6 +108,17 @@
       <button id="closeDlg" class="btn" type="button">Kapat</button>
     </div>
     <div class="table-wrap"><table id="resultTable"></table></div>
+  </dialog>
+
+  <dialog id="restartDialog" class="dlg dlg-sm" aria-labelledby="restartTitle">
+    <form method="dialog" class="confirm">
+      <h3 id="restartTitle">Baştan başlansın mı?</h3>
+      <p>Bu oyundaki ilerlemen silinir ve başlangıç ekranına dönersin.</p>
+      <div class="actions">
+        <button class="btn" value="cancel" autofocus>Vazgeç</button>
+        <button class="btn primary" value="ok">Baştan başla</button>
+      </div>
+    </form>
   </dialog>
 
   <script type="module" src="js/app.js"></script>
