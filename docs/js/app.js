@@ -48,13 +48,17 @@ function countryName(id) {
 let caps = null, translateOn = false, dict = {};
 const targetLang = () => new Intl.Locale(cfg.locale).language;
 
+// Translated name when the option is on and the file has it; null otherwise.
+const trName = code => (translateOn && dict[data.indicators[code].name]) || null;
+// Indicator label for captions and the table: translated name (or the original) plus the year.
+const capLabel = code => (trName(code) ? `${trName(code)} (${data.indicators[code].year})` : indLabel(code));
+
 function showCaps() {
   if (!caps) return;
   for (const ax of ["x", "y"]) {
-    const ind = data.indicators[caps[ax]], tr = translateOn && dict[ind.name];
     const el = $("cap" + ax.toUpperCase());
-    el.lang = tr ? targetLang() : cfg.sourceLanguage;
-    el.textContent = tr ? `${tr} (${ind.year})` : indLabel(caps[ax]);
+    el.lang = trName(caps[ax]) ? targetLang() : cfg.sourceLanguage;
+    el.textContent = capLabel(caps[ax]);
     el.title = indLabel(caps[ax]);                      // the tooltip keeps the original name
   }
 }
@@ -287,8 +291,11 @@ function renderTable(r) {
   const t = $("resultTable");
   t.replaceChildren();
   const head = t.createTHead().insertRow();
-  for (const h of ["Ülke", indLabel(current.a), indLabel(current.b)]) {
-    const th = document.createElement("th"); th.textContent = h; head.appendChild(th);
+  for (const h of [{ text: "Ülke" }, { code: current.a }, { code: current.b }]) {
+    const th = document.createElement("th");
+    th.textContent = h.code ? capLabel(h.code) : h.text;
+    if (h.code) { th.lang = trName(h.code) ? targetLang() : cfg.sourceLanguage; th.title = indLabel(h.code); }
+    head.appendChild(th);
   }
   const body = t.createTBody();
   const byId = new Map(current.points.map(p => [p.id, p]));
