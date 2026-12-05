@@ -118,8 +118,8 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 960px; margin: 0 auto; pa
 .seg input:disabled { cursor: not-allowed; }
 .seg input:disabled + span { opacity: .4; }
 .start-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.tr-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
-.tr-toggle input { margin: 0; width: 16px; height: 16px; accent-color: var(--series-1); }
+.tr-toggle { display: inline-flex; align-items: flex-start; gap: 6px; cursor: pointer; font-weight: 600; }
+.tr-toggle input { font: inherit; margin: 0; margin-top: calc((1lh - 16px) / 2); flex: none; width: 16px; height: 16px; accent-color: var(--series-1); }
 .tr-hint { font-weight: 400; color: var(--text-2); }
 .tr-toggle input:disabled + span { opacity: .6; cursor: progress; }
 .scale-note { color: var(--text-2); font-size: 12px; }
@@ -138,6 +138,18 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 960px; margin: 0 auto; pa
 .dlg { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--axis); border-radius: 12px; background: var(--surface); color: var(--text); }
 .dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .dlg[open] { display: flex; flex-direction: column; }
+#start #ruleTiers { text-align: left; }
+.method-link { font: inherit; color: inherit; padding: 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+.method-link:hover { color: var(--series-1); }
+.method-link:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 2px; }
+.method { overflow: auto; min-height: 0; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+.method h4 { margin: 10px 0 0; font-size: 15px; }
+.method h4:first-child { margin-top: 0; }
+.method p, .method ul { margin: 0; }
+.method ul { padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+.method .table-wrap { flex: none; }
+.method table th, .method table td { text-align: left; }
+.method table th:last-child, .method table td:last-child { text-align: right; }
 .dlg-sm { width: min(380px, calc(100vw - 24px)); }
 .confirm { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
 .confirm h3 { margin: 0; font-size: 17px; }

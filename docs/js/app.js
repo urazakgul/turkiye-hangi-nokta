@@ -1,6 +1,6 @@
-import { pickPair, scoreGuess, otherScores, beatPercentile, tierFor } from "./scoring.js";
+import { pickPair, scoreGuess, tierFor } from "./scoring.js";
 import { createChart, fmtLong as fmt, setLocale } from "./chart.js";
-import { inflect, inflectNumber } from "./turkish.js";
+import { inflect } from "./turkish.js";
 import { drawCertificate, certificateId } from "./certificate.js";
 
 const $ = id => document.getElementById(id);
@@ -18,7 +18,7 @@ function fitStart() {
   const cs = getComputedStyle(card);
   const avail = card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   let k = 1;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16; i++) {
     stack.style.setProperty("--k", k);
     fitHeadline(h2);
     const need = stack.offsetHeight;
@@ -66,6 +66,7 @@ async function setupTranslation() {
     dict = await r.json();
   } catch { return; }
   $("trToggle").hidden = false;
+  fitStart();
   $("trCheck").addEventListener("change", e => { translateOn = e.target.checked; showCaps(); });
 }
 
@@ -92,6 +93,79 @@ function fillFocusTokens(name) {
   }
 }
 
+// Each tier covers its own lower bound up to the next tier's lower bound; the last one runs to the top of the 0-100 score scale.
+function tierRanges() {
+  const sorted = [...cfg.tiers].sort((a, b) => a.from - b.from);
+  return sorted.map((t, i) => ({ name: t.name, text: `${t.from}-${i + 1 < sorted.length ? sorted[i + 1].from : 100}` }));
+}
+
+// ---- Methodology dialog: how the tier ranges were set ----
+// All numbers come from the simulation file (scripts/simulate_players.mjs) and from the tier config, never typed by hand.
+async function setupMethod() {
+  let sim;
+  try { const r = await fetch(cfg.simulationUrl); if (!r.ok) return; sim = await r.json(); } catch { return; }
+  const dot = t => t.replace(",", ".");                 // methodology shows decimals with a point
+  const nf = { format: v => dot(new Intl.NumberFormat(cfg.locale, { maximumSignificantDigits: 2 }).format(v)) };
+  const f1 = v => dot(one.format(v));
+  const atLeast = t => {                                   // share (%) of blind players averaging at least t; whole scores are stored
+    if (t >= 100) return 0;
+    const lo = Math.floor(t), hi = Math.ceil(t), a = sim.atLeast[lo], b = sim.atLeast[hi];
+    return a + (b - a) * (t - lo);
+  };
+  const ranges = tierRanges(), sorted = [...cfg.tiers].sort((a, b) => a.from - b.from);
+  const body = $("methodBody");
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; body.appendChild(e); return e; };
+  const list = items => {
+    const ul = document.createElement("ul");
+    for (const t of items) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
+    body.appendChild(ul);
+  };
+  const gen = inflect(focusName, "gen");
+  const players = sim.players % 1000 === 0 ? `${sim.players / 1000} bin` : sim.players.toLocaleString(cfg.locale);
+
+  add("h4", "Ortalama puan neden tek başına yetmez?");
+  add("p", `Her turda 0 ila 100 arasında bir puan alırsın. 20 turun ortalaması düşük görünebilir. Gözü kapalı tıklayan biri bile ortalama ${f1(sim.mean)} puan alır. Bir ortalamanın iyi mi kötü mü olduğunu anlamak için şansla ne kadar puan gelebileceğini bilmek gerekir.`);
+
+  add("h4", "Nasıl ölçtük?");
+  list([
+    `Oyunu bilgisayarla ${players} kez oynattık.`,
+    `Her sanal oyuncu gerçek oyundaki kurallarla kendi ${sim.rounds} sorusunu rastgele aldı.`,
+    `Her turda grafikteki tüm noktalardan (${focusName} dahil) birini rastgele seçti, yani tamamen şansla oynadı.`,
+    `Puanlar oyundaki formülle hesaplandı ve ${sim.rounds} turun ortalaması alındı.`,
+  ]);
+
+  add("h4", "Ne çıktı?");
+  add("p", `Rastgele oynayanların ortalamaları ${f1(sim.mean)} civarında toplandı (standart sapma ${f1(sim.sd)}). Yarısı ${f1(sim.percentiles[50])} puanın, %90'ı ${f1(sim.percentiles[90])} puanın, %99'u ${f1(sim.percentiles[99])} puanın altında kaldı.`);
+
+  add("h4", "Aralıklar ve rastgele oynayanlardaki payları");
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const h of ["Unvan", "Ortalama puan", "Rastgele oynayanların payı"]) { const th = document.createElement("th"); th.textContent = h; head.appendChild(th); }
+  const tb = table.createTBody();
+  ranges.forEach((r, i) => {
+    const share = atLeast(sorted[i].from) - (i + 1 < sorted.length ? atLeast(sorted[i + 1].from) : 0);
+    const tr = tb.insertRow();
+    for (const v of [r.name, r.text, `%${nf.format(share)}`]) tr.insertCell().textContent = v;
+  });
+  const wrap = document.createElement("div"); wrap.className = "table-wrap"; wrap.appendChild(table); body.appendChild(wrap);
+  const top = ranges[ranges.length - 1];
+  add("p", `Aralıkları, rastgele oynayanlardan giderek daha az kişinin ulaşabildiği yerlere koyduk. En üst unvana (${top.name}) rastgele oynayanların yalnızca %${nf.format(atLeast(sorted[sorted.length - 1].from))} kadarı ulaşıyor.`);
+
+  add("h4", "Puan nasıl hesaplanıyor?");
+  add("p", `Her eksendeki değerler, o grafikteki noktalar arasında sıra yüzdeliğine çevrilir; böylece birim ve ölçek önemsizleşir. Seçtiğin nokta ile ${focusName} arasındaki uzaklık (d), ${gen} diğer tüm noktalara olan uzaklıklarının medyanıyla (D) kıyaslanır. Puan = 100 × (1 − d / D) olur. Tam isabet 100 puan verir, tipik bir rastgele seçim yaklaşık 0.`);
+
+  add("h4", "Sınırlar");
+  list([
+    "Bu bir şans ölçüsü. Gerçek oyuncuların dağılımını henüz bilmiyoruz; aralıklar gerçek oyun verisi geldikçe değişebilir.",
+    "Unvan, şansın ötesinde bir başarıyı gösterir ama bilginin kesin kanıtı değildir.",
+  ]);
+
+  $("methodLink").hidden = false;
+  fitStart();                                          // the button changes the start screen height
+  $("methodBtn").onclick = () => $("methodDialog").showModal();
+  $("closeMethod").onclick = () => $("methodDialog").close();
+}
+
 async function init() {
   try {
     cfg = await (await fetch("game.config.json")).json();
@@ -107,9 +181,9 @@ async function init() {
   fillFocusTokens(focusName);
   $("nameInput").maxLength = cfg.nameMaxLength;
   $("ruleRounds").textContent = `Oyun ${cfg.rounds} tur sürer.`;
-  const sorted = [...cfg.tiers].sort((a, b) => a.from - b.from);
-  const tiers = sorted.map((t, i) => `${t.name} (%${t.from}-${i + 1 < sorted.length ? sorted[i + 1].from : 100})`);
-  $("ruleTiers").textContent = `Unvanlar: ${tiers.join(", ")}.`;
+  // No-break space and no-break hyphen keep each "Name (20-25)" entry on one line.
+  const nb = t => `${t.name} (${t.text})`.replace(/ /g, " ").replace(/(\d)-(\d)/, "$1‑$2");
+  $("ruleTiersText").textContent = `Unvanlar (ortalama puana göre): ${tierRanges().map(nb).join(", ")}.`;
   seen = loadSeen();
   chart = createChart($("chartHost"), { onSelect, tooltipText, tickSpacing: cfg.tickSpacing });
   const n = Object.keys(data.indicators).length;
@@ -129,6 +203,7 @@ async function init() {
   $("nameInput").addEventListener("input", renderCertificate);
   $("downloadBtn").onclick = downloadCertificate;
   setupTranslation();
+  setupMethod();
   show("start");
 }
 
@@ -192,7 +267,7 @@ function confirmGuess() {
   if (!guessId) return;
   const r = scoreGuess(current.points, data.focus, guessId);
   current.revealed = true;
-  game.results.push({ score: r.score, exact: guessId === data.focus, n: r.n, pool: otherScores(current.points, data.focus) });
+  game.results.push({ score: r.score, exact: guessId === data.focus, n: r.n });
   chart.reveal({ focusId: data.focus, guessId, focusLabel: countryName(data.focus) });
 
   $("scoreNum").textContent = one.format(r.score);
@@ -227,8 +302,9 @@ function endGame() {
   const rs = game.results, total = rs.reduce((s, r) => s + r.score, 0);
   game.total = total; game.avg = rs.length ? total / rs.length : 0;
   game.exact = rs.filter(r => r.exact).length;
-  game.percentile = beatPercentile(rs.map(r => r.pool), game.avg, cfg.randomPlayers);
-  game.tier = tierFor(game.percentile, cfg.tiers);
+  game.avg = Math.round(game.avg * 10) / 10;          // the tier uses the same one-decimal value the certificate prints
+  game.tier = tierFor(game.avg, cfg.tiers);
+  game.range = tierRanges().find(t => t.name === game.tier.name).text;
   game.date = new Date();
   show("end");
   renderCertificate();
@@ -251,7 +327,7 @@ async function renderCertificate() {
     name: name || "Ad Soyad", nameIsPlaceholder: !name,
     body: `adlı katılımcının "${focusName} hangi nokta?" oyununu tamamladığını gösterir.`,
     tierName: game.tier.name,
-    tierLine: `Rastgele oynayanların %${inflectNumber(Math.floor(game.percentile), "pacc")} geçti`,
+    tierLine: `Ortalama puan aralığı: ${game.range}`,
     locale: cfg.locale,
     stats: [
       { value: one.format(game.avg), label: "ortalama puan (100 üzerinden)" },

@@ -60,41 +60,10 @@ export function scoreGuess(points, focusId, guessId) {
   return { score, d, D, nearestRank, byDistance, px, py, n: points.length };
 }
 
-/**
- * Score of clicking each non-focus point in this chart (same formula as scoreGuess).
- * These are all the scores a random click can get, each equally likely.
- */
-export function otherScores(points, focusId) {
-  const px = percentileRanks(points.map(p => p.x));
-  const py = percentileRanks(points.map(p => p.y));
-  const f = points.findIndex(p => p.id === focusId);
-  const d = points.map((p, i) => Math.hypot(px[i] - px[f], py[i] - py[f]));
-  const others = points.map((p, i) => i).filter(i => i !== f);
-  const D = median(others.map(i => d[i]));
-  return others.map(i => (D === 0 ? 0 : 100 * Math.max(0, 1 - d[i] / D)));
-}
-
-/**
- * Percentage (0..100) of simulated random players that the player's average beats on the same charts.
- * roundScores: otherScores(...) for each round. Each simulated player picks one point per round with equal probability.
- * Equal averages count as half.
- */
-export function beatPercentile(roundScores, avg, sims, rnd = Math.random) {
-  if (!roundScores.length || !sims) return 0;
-  let beaten = 0;
-  for (let i = 0; i < sims; i++) {
-    let sum = 0;
-    for (const sc of roundScores) sum += sc[Math.floor(rnd() * sc.length)];
-    const a = sum / roundScores.length;
-    if (a < avg - 1e-9) beaten++; else if (Math.abs(a - avg) <= 1e-9) beaten += 0.5;
-  }
-  return (100 * beaten) / sims;
-}
-
-// Percentile -> tier: the highest tier whose threshold is reached. tiers: [{from, name}] from the config.
-export function tierFor(percentile, tiers) {
+// Average score (0..100) -> tier: the highest tier whose lower bound is reached. tiers: [{from, name}] from the config.
+export function tierFor(avg, tiers) {
   let hit = tiers[0];
-  for (const t of tiers) if (percentile >= t.from && t.from >= hit.from) hit = t;
+  for (const t of tiers) if (avg >= t.from && t.from >= hit.from) hit = t;
   return hit;
 }
 

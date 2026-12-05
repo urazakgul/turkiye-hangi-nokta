@@ -24,7 +24,7 @@
           <li>Eksenlere rastgele istatistikler gelir. İkisinin birbiriyle uyumlu ya da anlamlı olması gerekmez.</li>
           <li>Puan, seçtiğin noktanın {focus:dat} uzaklığından hesaplanır.</li>
           <li id="ruleRounds"></li>
-          <li id="ruleTiers"></li>
+          <li id="ruleTiers"><span id="ruleTiersText"></span> <span id="methodLink" hidden>Detay için <button id="methodBtn" class="method-link" type="button" aria-label="Aralıklar nasıl belirlendi?">tıklayın</button>.</span></li>
           <li><mark class="hl">Sonunda adına bir sertifika alırsın.</mark></li>
         </ul>
         <div class="start-actions">
@@ -108,6 +108,14 @@
       <button id="closeDlg" class="btn" type="button">Kapat</button>
     </div>
     <div class="table-wrap"><table id="resultTable"></table></div>
+  </dialog>
+
+  <dialog id="methodDialog" class="dlg" aria-labelledby="methodTitle">
+    <div class="dlg-head">
+      <h3 id="methodTitle">Aralıklar nasıl belirlendi?</h3>
+      <button id="closeMethod" class="btn" type="button">Kapat</button>
+    </div>
+    <div id="methodBody" class="method"></div>
   </dialog>
 
   <dialog id="restartDialog" class="dlg dlg-sm" aria-labelledby="restartTitle">

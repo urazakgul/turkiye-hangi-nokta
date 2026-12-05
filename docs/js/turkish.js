@@ -22,18 +22,3 @@ function suffixFor(word, kind) {
 export function inflect(name, kind) {
   return `${name}'${suffixFor(name, kind)}`;
 }
-
-// Last spoken word of a number (it decides the suffix): 84 -> "dört", 80 -> "seksen", 100 -> "yüz", 0 -> "sıfır". Valid for 0..999.
-const UNITS = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
-const TENS = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"];
-function lastSpoken(n) {
-  if (n === 0) return "sıfır";
-  if (n % 10) return UNITS[n % 10];
-  if (n % 100) return TENS[(n % 100) / 10];
-  return "yüz";
-}
-
-// Suffix for a number written in digits: inflectNumber(84, "pacc") -> "84'ünü". The caller adds any prefix ("%").
-export function inflectNumber(n, kind) {
-  return `${n}'${suffixFor(lastSpoken(n), kind)}`;
-}
