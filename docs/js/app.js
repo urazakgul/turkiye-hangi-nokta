@@ -106,7 +106,7 @@ async function setupMethod() {
   try { const r = await fetch(cfg.simulationUrl); if (!r.ok) return; sim = await r.json(); } catch { return; }
   const dot = t => t.replace(",", ".");                 // methodology shows decimals with a point
   const nf = { format: v => dot(new Intl.NumberFormat(cfg.locale, { maximumSignificantDigits: 2 }).format(v)) };
-  const f1 = v => dot(one.format(v));
+  const f1 = v => one.format(v);
   const atLeast = t => {                                   // share (%) of blind players averaging at least t; whole scores are stored
     if (t >= 100) return 0;
     const lo = Math.floor(t), hi = Math.ceil(t), a = sim.atLeast[lo], b = sim.atLeast[hi];
@@ -175,7 +175,8 @@ async function init() {
     show("error"); return;
   }
   setLocale(cfg.locale);
-  one = new Intl.NumberFormat(cfg.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const oneFmt = new Intl.NumberFormat(cfg.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  one = { format: v => oneFmt.format(v).replace(",", ".") };   // scores are written with a decimal point
   try { regionNames = new Intl.DisplayNames([cfg.locale], { type: "region" }); } catch { regionNames = null; }
   focusName = countryName(data.focus);
   fillFocusTokens(focusName);
